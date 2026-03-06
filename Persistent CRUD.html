@@ -1,0 +1,1278 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Persistent CRUD Dashboard</title>
+    <meta
+      name="description"
+      content="A full CRUD interface for JSONPlaceholder API – Create, Read, Update, and Delete posts."
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --bg: #0d0f1a;
+        --surface: #151828;
+        --surface2: #1c2035;
+        --border: #252a45;
+        --accent: #7c6bff;
+        --accent2: #a78bfa;
+        --green: #10d9a0;
+        --red: #ff5c7a;
+        --yellow: #f59e0b;
+        --blue: #38bdf8;
+        --text: #e2e8f0;
+        --muted: #64748b;
+        --radius: 14px;
+      }
+
+      body {
+        font-family: "Inter", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        padding: 24px 16px 60px;
+      }
+
+      /* ── HEADER ── */
+      header {
+        text-align: center;
+        margin-bottom: 36px;
+      }
+      header h1 {
+        font-size: 2.2rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #7c6bff, #4299e1, #10d9a0);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        letter-spacing: -1px;
+      }
+      header p {
+        color: var(--muted);
+        margin-top: 8px;
+        font-size: 0.95rem;
+        font-weight: 500;
+      }
+
+      /* ── TABS ── */
+      .tabs {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 32px;
+        flex-wrap: wrap;
+      }
+      .tab-btn {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 22px;
+        border-radius: 50px;
+        border: 1.5px solid var(--border);
+        background: var(--surface);
+        color: var(--muted);
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        font-family: "Inter", sans-serif;
+        letter-spacing: 0.3px;
+      }
+      .tab-btn:hover {
+        border-color: var(--accent);
+        color: var(--text);
+      }
+      .tab-btn.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+        box-shadow: 0 0 20px rgba(124, 107, 255, 0.35);
+      }
+      .tab-btn .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+        opacity: 0.8;
+      }
+      .tab-btn[data-tab="read"] .dot {
+        background: var(--blue);
+      }
+      .tab-btn[data-tab="create"] .dot {
+        background: var(--green);
+      }
+      .tab-btn[data-tab="update"] .dot {
+        background: var(--yellow);
+      }
+      .tab-btn[data-tab="delete"] .dot {
+        background: var(--red);
+      }
+
+      /* ── PANELS ── */
+      .panel {
+        display: none;
+        max-width: 820px;
+        margin: 0 auto;
+        animation: fadeUp 0.3s ease;
+      }
+      .panel.active {
+        display: block;
+      }
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(12px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* ── CARD ── */
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 28px;
+        margin-bottom: 20px;
+      }
+      .card-title {
+        font-size: 1rem;
+        font-weight: 600;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .card-title .icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        font-size: 1rem;
+      }
+      .icon-blue {
+        background: rgba(56, 189, 248, 0.15);
+      }
+      .icon-green {
+        background: rgba(16, 217, 160, 0.15);
+      }
+      .icon-yellow {
+        background: rgba(245, 158, 11, 0.15);
+      }
+      .icon-red {
+        background: rgba(255, 92, 122, 0.15);
+      }
+
+      /* ── FORM ELEMENTS ── */
+      .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+      .form-row.single {
+        grid-template-columns: 1fr;
+      }
+      .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .form-group label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--muted);
+      }
+      .form-group input,
+      .form-group textarea,
+      .form-group select {
+        background: var(--surface2);
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        color: var(--text);
+        font-family: "Inter", sans-serif;
+        font-size: 0.9rem;
+        padding: 10px 14px;
+        outline: none;
+        transition: border-color 0.2s;
+        resize: none;
+      }
+      .form-group input:focus,
+      .form-group textarea:focus,
+      .form-group select:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(124, 107, 255, 0.15);
+      }
+      .form-group textarea {
+        min-height: 90px;
+      }
+      .form-group select option {
+        background: var(--surface2);
+      }
+
+      /* ── BUTTONS ── */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 11px 24px;
+        border-radius: 10px;
+        border: none;
+        font-family: "Inter", sans-serif;
+        font-size: 0.875rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: #fff;
+      }
+      .btn-primary:hover {
+        background: #6957e8;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(124, 107, 255, 0.4);
+      }
+      .btn-green {
+        background: var(--green);
+        color: #0d0f1a;
+      }
+      .btn-green:hover {
+        background: #0ebf8c;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(16, 217, 160, 0.35);
+      }
+      .btn-yellow {
+        background: var(--yellow);
+        color: #0d0f1a;
+      }
+      .btn-yellow:hover {
+        background: #d97706;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35);
+      }
+      .btn-red {
+        background: var(--red);
+        color: #fff;
+      }
+      .btn-red:hover {
+        background: #e5375b;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(255, 92, 122, 0.35);
+      }
+      .btn:active {
+        transform: translateY(0);
+      }
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none !important;
+        box-shadow: none !important;
+      }
+
+      /* ── RESPONSE BOX ── */
+      .response-box {
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px;
+        margin-top: 18px;
+        font-size: 0.82rem;
+        line-height: 1.6;
+        display: none;
+        position: relative;
+        overflow: hidden;
+      }
+      .response-box.visible {
+        display: block;
+        animation: fadeUp 0.25s ease;
+      }
+      .response-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+      }
+      .status-badge {
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 20px;
+        letter-spacing: 0.5px;
+      }
+      .status-badge.success {
+        background: rgba(16, 217, 160, 0.15);
+        color: var(--green);
+      }
+      .status-badge.error {
+        background: rgba(255, 92, 122, 0.15);
+        color: var(--red);
+      }
+      .status-badge.loading {
+        background: rgba(124, 107, 255, 0.15);
+        color: var(--accent2);
+      }
+      pre.json-output {
+        font-family: "Courier New", monospace;
+        font-size: 0.8rem;
+        color: #94a3b8;
+        white-space: pre-wrap;
+        word-break: break-all;
+        max-height: 260px;
+        overflow-y: auto;
+      }
+      pre.json-output::-webkit-scrollbar {
+        width: 4px;
+      }
+      pre.json-output::-webkit-scrollbar-thumb {
+        background: var(--border);
+        border-radius: 4px;
+      }
+
+      /* ── POST LIST (READ) ── */
+      .post-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: 16px;
+      }
+      .post-item {
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px 18px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        animation: fadeUp 0.2s ease;
+        transition: border-color 0.2s;
+      }
+      .post-item:hover {
+        border-color: #333a5c;
+      }
+      .post-meta {
+        flex: 1;
+      }
+      .post-meta .id-badge {
+        font-size: 0.7rem;
+        font-weight: 700;
+        background: rgba(124, 107, 255, 0.15);
+        color: var(--accent2);
+        padding: 2px 8px;
+        border-radius: 6px;
+        display: inline-block;
+        margin-bottom: 6px;
+      }
+      .post-meta h4 {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text);
+        line-height: 1.4;
+        margin-bottom: 4px;
+      }
+      .post-meta p {
+        font-size: 0.8rem;
+        color: var(--muted);
+        line-height: 1.5;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .post-actions {
+        display: flex;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .icon-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        border: 1.5px solid var(--border);
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 0.85rem;
+        display: grid;
+        place-items: center;
+        transition: all 0.2s;
+      }
+      .icon-btn:hover {
+        background: var(--surface);
+        color: var(--text);
+        border-color: #3a4166;
+      }
+
+      /* ── SPINNER ── */
+      .spinner {
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-top-color: #fff;
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+        vertical-align: middle;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* ── PAGINATION ── */
+      .pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        margin-top: 20px;
+        flex-wrap: wrap;
+      }
+      .page-info {
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+
+      /* ── EMPTY STATE ── */
+      .empty-state {
+        text-align: center;
+        padding: 40px 20px;
+        color: var(--muted);
+      }
+      .empty-state .emoji {
+        font-size: 2.5rem;
+        margin-bottom: 10px;
+      }
+
+      /* ── TOAST ── */
+      #toast {
+        position: fixed;
+        bottom: 28px;
+        right: 24px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px 20px;
+        font-size: 0.85rem;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        transform: translateY(80px);
+        opacity: 0;
+        transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        z-index: 999;
+        max-width: 320px;
+      }
+      #toast.show {
+        transform: translateY(0);
+        opacity: 1;
+      }
+      #toast.success {
+        border-color: var(--green);
+        color: var(--green);
+      }
+      #toast.error {
+        border-color: var(--red);
+        color: var(--red);
+      }
+      #toast.info {
+        border-color: var(--accent);
+        color: var(--accent2);
+      }
+
+      @media (max-width: 520px) {
+        .form-row {
+          grid-template-columns: 1fr;
+        }
+        header h1 {
+          font-size: 1.5rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>🗄️ Persistent CRUD Dashboard</h1>
+      <p>
+        A full CRUD interface with <b>Local Persistence</b> — Data is stored in
+        your browser.
+      </p>
+    </header>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button
+        class="tab-btn active"
+        data-tab="read"
+        onclick="switchTab('read')"
+      >
+        <span class="dot"></span> GET — Read
+      </button>
+      <button class="tab-btn" data-tab="create" onclick="switchTab('create')">
+        <span class="dot"></span> POST — Create
+      </button>
+      <button class="tab-btn" data-tab="update" onclick="switchTab('update')">
+        <span class="dot"></span> PUT/PATCH — Update
+      </button>
+      <button class="tab-btn" data-tab="delete" onclick="switchTab('delete')">
+        <span class="dot"></span> DELETE — Delete
+      </button>
+    </div>
+
+    <!-- ════════════════════════════════ READ PANEL ════════════════════════════════ -->
+    <div id="panel-read" class="panel active">
+      <div class="card">
+        <div class="card-title">
+          <span class="icon icon-blue">🔍</span> Fetch Posts
+        </div>
+
+        <div style="display: flex; gap: 12px; flex-wrap: wrap">
+          <div class="form-group" style="flex: 1; min-width: 180px">
+            <label>Filter by User ID (optional)</label>
+            <input
+              type="number"
+              id="read-userid"
+              placeholder="e.g. 1"
+              min="1"
+              max="10"
+            />
+          </div>
+          <div class="form-group" style="flex: 1; min-width: 180px">
+            <label>Fetch Single Post by ID</label>
+            <input
+              type="number"
+              id="read-postid"
+              placeholder="e.g. 5"
+              min="1"
+            />
+          </div>
+        </div>
+
+        <div
+          style="display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap"
+        >
+          <button
+            class="btn btn-primary"
+            id="btn-fetch-all"
+            onclick="fetchAllPosts()"
+          >
+            📋 Fetch All Posts
+          </button>
+          <button
+            class="btn btn-primary"
+            id="btn-fetch-one"
+            onclick="fetchSinglePost()"
+            style="background: #2563eb"
+          >
+            🔎 Fetch Single Post
+          </button>
+        </div>
+
+        <div id="read-response" class="response-box">
+          <div class="response-header">
+            <span
+              style="font-weight: 600; font-size: 0.82rem; color: var(--muted)"
+              >RESPONSE</span
+            >
+            <span id="read-status" class="status-badge loading">Loading…</span>
+          </div>
+          <pre class="json-output" id="read-output"></pre>
+        </div>
+
+        <div id="post-list" class="post-list"></div>
+
+        <div class="pagination" id="pagination" style="display: none">
+          <button
+            class="btn btn-primary"
+            id="btn-prev"
+            onclick="changePage(-1)"
+            style="padding: 8px 16px; font-size: 0.8rem"
+          >
+            ◀ Prev
+          </button>
+          <span class="page-info" id="page-info"></span>
+          <button
+            class="btn btn-primary"
+            id="btn-next"
+            onclick="changePage(1)"
+            style="padding: 8px 16px; font-size: 0.8rem"
+          >
+            Next ▶
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════ CREATE PANEL ════════════════════════════════ -->
+    <div id="panel-create" class="panel">
+      <div class="card">
+        <div class="card-title">
+          <span class="icon icon-green">✏️</span> Create a New Post
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Post ID</label>
+            <input
+              type="number"
+              id="create-postid"
+              placeholder="e.g. 101"
+              min="1"
+              value="101"
+            />
+          </div>
+          <div class="form-group">
+            <label>User ID</label>
+            <input
+              type="number"
+              id="create-userid"
+              placeholder="e.g. 1"
+              min="1"
+              max="10"
+              value="1"
+            />
+          </div>
+        </div>
+        <div class="form-row single">
+          <div class="form-group">
+            <label>Title</label>
+            <input
+              type="text"
+              id="create-title"
+              placeholder="Enter post title…"
+            />
+          </div>
+        </div>
+        <div class="form-row single">
+          <div class="form-group">
+            <label>Body</label>
+            <textarea
+              id="create-body"
+              placeholder="Write post content here…"
+            ></textarea>
+          </div>
+        </div>
+
+        <button class="btn btn-green" id="btn-create" onclick="createPost()">
+          🚀 Create Post
+        </button>
+
+        <div id="create-response" class="response-box">
+          <div class="response-header">
+            <span
+              style="font-weight: 600; font-size: 0.82rem; color: var(--muted)"
+              >SERVER RESPONSE</span
+            >
+            <span id="create-status" class="status-badge loading"
+              >Loading…</span
+            >
+          </div>
+          <pre class="json-output" id="create-output"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════ UPDATE PANEL ════════════════════════════════ -->
+    <div id="panel-update" class="panel">
+      <!-- PUT -->
+      <div class="card">
+        <div class="card-title">
+          <span class="icon icon-yellow">🔄</span> PUT — Full Update (replace
+          entire post)
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Post ID to Update</label>
+            <input
+              type="number"
+              id="put-postid"
+              placeholder="e.g. 1"
+              min="1"
+              value="1"
+            />
+          </div>
+          <div class="form-group">
+            <label>User ID</label>
+            <input
+              type="number"
+              id="put-userid"
+              placeholder="e.g. 1"
+              min="1"
+              value="1"
+            />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>New Title</label>
+            <input
+              type="text"
+              id="put-title"
+              placeholder="Replacement title…"
+            />
+          </div>
+          <div class="form-group">
+            <label>New Body</label>
+            <input type="text" id="put-body" placeholder="Replacement body…" />
+          </div>
+        </div>
+
+        <button class="btn btn-yellow" id="btn-put" onclick="putPost()">
+          🔄 Run PUT Request
+        </button>
+
+        <div id="put-response" class="response-box">
+          <div class="response-header">
+            <span
+              style="font-weight: 600; font-size: 0.82rem; color: var(--muted)"
+              >SERVER RESPONSE</span
+            >
+            <span id="put-status" class="status-badge"></span>
+          </div>
+          <pre class="json-output" id="put-output"></pre>
+        </div>
+      </div>
+
+      <!-- PATCH -->
+      <div class="card">
+        <div class="card-title">
+          <span class="icon icon-yellow">🩹</span> PATCH — Partial Update (title
+          only)
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Post ID to Patch</label>
+            <input
+              type="number"
+              id="patch-postid"
+              placeholder="e.g. 1"
+              min="1"
+              value="1"
+            />
+          </div>
+          <div class="form-group">
+            <label>New Title (only field to change)</label>
+            <input type="text" id="patch-title" placeholder="Updated title…" />
+          </div>
+        </div>
+
+        <button
+          class="btn btn-yellow"
+          id="btn-patch"
+          onclick="patchPost()"
+          style="background: #d97706"
+        >
+          🩹 Run PATCH Request
+        </button>
+
+        <div id="patch-response" class="response-box">
+          <div class="response-header">
+            <span
+              style="font-weight: 600; font-size: 0.82rem; color: var(--muted)"
+              >SERVER RESPONSE</span
+            >
+            <span id="patch-status" class="status-badge"></span>
+          </div>
+          <pre class="json-output" id="patch-output"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════ DELETE PANEL ════════════════════════════════ -->
+    <div id="panel-delete" class="panel">
+      <div class="card">
+        <div class="card-title">
+          <span class="icon icon-red">🗑️</span> Delete a Post
+        </div>
+
+        <div class="form-row single">
+          <div class="form-group">
+            <label>Post ID to Delete</label>
+            <input
+              type="number"
+              id="delete-postid"
+              placeholder="Enter post ID (1–100)"
+              min="1"
+              max="100"
+              value="1"
+            />
+          </div>
+        </div>
+
+        <div
+          style="display: flex; gap: 10px; align-items: center; margin-top: 4px"
+        >
+          <button class="btn btn-red" id="btn-delete" onclick="deletePost()">
+            🗑️ Delete Post
+          </button>
+          <span style="font-size: 0.78rem; color: var(--muted)"
+            >JSONPlaceholder simulates deletion — no real data is lost.</span
+          >
+        </div>
+
+        <div id="delete-response" class="response-box">
+          <div class="response-header">
+            <span
+              style="font-weight: 600; font-size: 0.82rem; color: var(--muted)"
+              >SERVER RESPONSE</span
+            >
+            <span id="delete-status" class="status-badge"></span>
+          </div>
+          <pre class="json-output" id="delete-output"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast"></div>
+
+    <script>
+      const BASE = "https://jsonplaceholder.typicode.com";
+      const STORAGE_KEY = "persistent_posts_db";
+
+      // ── Database Engine (LocalStorage Wrapper) ──────────────────────
+      const DB = {
+        async _delay(ms = 400) {
+          return new Promise((r) => setTimeout(r, ms));
+        },
+
+        async init() {
+          const stored = localStorage.getItem(STORAGE_KEY);
+          if (!stored) {
+            console.log("Seeding database from JSONPlaceholder...");
+            try {
+              const res = await fetch(`${BASE}/posts`);
+              const posts = await res.json();
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
+              return posts;
+            } catch (e) {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
+              return [];
+            }
+          }
+          return JSON.parse(stored);
+        },
+
+        async getPosts(userId = null) {
+          await this._delay();
+          let posts = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          if (userId) {
+            posts = posts.filter((p) => p.userId == userId);
+          }
+          return posts;
+        },
+
+        async getPost(id) {
+          await this._delay();
+          const posts = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          return posts.find((p) => p.id == id);
+        },
+
+        async create(data) {
+          await this._delay();
+          const posts = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          // Generate realistic ID if not provided
+          const newPost = {
+            id:
+              Number(data.id) ||
+              (posts.length ? Math.max(...posts.map((p) => p.id)) + 1 : 1),
+            title: data.title,
+            body: data.body,
+            userId: Number(data.userId) || 1,
+          };
+          posts.unshift(newPost); // Add to top
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
+          return newPost;
+        },
+
+        async update(id, data, isPut = true) {
+          await this._delay();
+          let posts = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          const idx = posts.findIndex((p) => p.id == id);
+          if (idx === -1) throw new Error("Post not found");
+
+          if (isPut) {
+            // PUT replaces everything
+            posts[idx] = { id: Number(id), ...data };
+          } else {
+            // PATCH updates only provided fields
+            posts[idx] = { ...posts[idx], ...data };
+          }
+
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
+          return posts[idx];
+        },
+
+        async delete(id) {
+          await this._delay();
+          let posts = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          const exists = posts.some((p) => p.id == id);
+          if (!exists) return false;
+
+          posts = posts.filter((p) => p.id != id);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
+          return true;
+        },
+      };
+
+      // Run Init
+      DB.init();
+
+      // ── Tab switching ──────────────────────────────────────────────
+      function switchTab(tab) {
+        document
+          .querySelectorAll(".panel")
+          .forEach((p) => p.classList.remove("active"));
+        document
+          .querySelectorAll(".tab-btn")
+          .forEach((b) => b.classList.remove("active"));
+        document.getElementById("panel-" + tab).classList.add("active");
+        document.querySelector(`[data-tab="${tab}"]`).classList.add("active");
+      }
+
+      // ── Toast ──────────────────────────────────────────────────────
+      let toastTimer;
+      function showToast(msg, type = "info") {
+        const t = document.getElementById("toast");
+        const icons = { success: "✅", error: "❌", info: "💡" };
+        t.className = `show ${type}`;
+        t.innerHTML = `<span>${icons[type]}</span> ${msg}`;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          t.className = "";
+        }, 3000);
+      }
+
+      // ── Response helpers ───────────────────────────────────────────
+      function showResponse(prefix, data, ok) {
+        const box = document.getElementById(`${prefix}-response`);
+        const out = document.getElementById(`${prefix}-output`);
+        const badge = document.getElementById(`${prefix}-status`);
+        box.classList.add("visible");
+        out.textContent = JSON.stringify(data, null, 2);
+        badge.textContent = ok ? "✅ Success" : "❌ Error";
+        badge.className = `status-badge ${ok ? "success" : "error"}`;
+      }
+
+      function setLoading(prefix, loading) {
+        const btn = document.getElementById(`btn-${prefix}`);
+        const badge = document.getElementById(`${prefix}-status`);
+        if (loading) {
+          btn.disabled = true;
+          btn.innerHTML = `<span class="spinner"></span> Loading…`;
+          if (badge) {
+            badge.textContent = "Fetching…";
+            badge.className = "status-badge loading";
+          }
+        } else {
+          btn.disabled = false;
+        }
+      }
+
+      // ═══════════════════════════════════════════════════════════════
+      //  READ — GET ALL
+      // ═══════════════════════════════════════════════════════════════
+      let allPosts = [];
+      let currentPage = 1;
+      const POSTS_PER_PAGE = 8;
+
+      async function fetchAllPosts() {
+        const userId = document.getElementById("read-userid").value.trim();
+
+        // Reset single-post response box
+        document.getElementById("read-response").classList.remove("visible");
+        document.getElementById("post-list").innerHTML = "";
+        document.getElementById("pagination").style.display = "none";
+
+        const btn = document.getElementById("btn-fetch-all");
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner"></span> Fetching…`;
+
+        try {
+          const data = await DB.getPosts(userId);
+          allPosts = data;
+          currentPage = 1;
+          renderPage();
+          showToast(`Loaded ${data.length} posts from LocalDB!`, "success");
+        } catch (err) {
+          document.getElementById("post-list").innerHTML =
+            `<div class="empty-state"><div class="emoji">💔</div><p style="color:var(--red)">Error: ${err.message}</p></div>`;
+          showToast("Failed to load posts", "error");
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = "📋 Fetch All Posts";
+        }
+      }
+
+      function renderPage() {
+        const list = document.getElementById("post-list");
+        const pag = document.getElementById("pagination");
+        const info = document.getElementById("page-info");
+        const totalPages = Math.ceil(allPosts.length / POSTS_PER_PAGE);
+        const slice = allPosts.slice(
+          (currentPage - 1) * POSTS_PER_PAGE,
+          currentPage * POSTS_PER_PAGE,
+        );
+
+        if (slice.length === 0) {
+          list.innerHTML = `<div class="empty-state"><div class="emoji">📭</div><p>No posts found</p></div>`;
+          pag.style.display = "none";
+          return;
+        }
+
+        list.innerHTML = slice
+          .map(
+            (p) => `
+          <div class="post-item">
+            <div class="post-meta">
+              <span class="id-badge">#${p.id} · User ${p.userId}</span>
+              <h4>${p.title}</h4>
+              <p>${p.body}</p>
+            </div>
+          </div>
+        `,
+          )
+          .join("");
+
+        pag.style.display = totalPages > 1 ? "flex" : "none";
+        info.textContent = `Page ${currentPage} of ${totalPages}`;
+        document.getElementById("btn-prev").disabled = currentPage === 1;
+        document.getElementById("btn-next").disabled =
+          currentPage === totalPages;
+      }
+
+      function changePage(dir) {
+        currentPage += dir;
+        renderPage();
+        document
+          .getElementById("post-list")
+          .scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      // ═══════════════════════════════════════════════════════════════
+      //  READ — GET SINGLE
+      // ═══════════════════════════════════════════════════════════════
+      async function fetchSinglePost() {
+        const postId = document.getElementById("read-postid").value.trim();
+        if (!postId) {
+          showToast("Please enter a Post ID", "info");
+          return;
+        }
+
+        document.getElementById("post-list").innerHTML = "";
+        document.getElementById("pagination").style.display = "none";
+
+        const btn = document.getElementById("btn-fetch-one");
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner"></span> Fetching…`;
+
+        const box = document.getElementById("read-response");
+        const badge = document.getElementById("read-status");
+        const out = document.getElementById("read-output");
+        box.classList.add("visible");
+        badge.textContent = "Fetching…";
+        badge.className = "status-badge loading";
+        out.textContent = "";
+
+        try {
+          const data = await DB.getPost(postId);
+          if (data) {
+            out.textContent = JSON.stringify(data, null, 2);
+            badge.textContent = "✅ 200 OK";
+            badge.className = "status-badge success";
+            showToast(`Post #${postId} loaded from storage!`, "success");
+          } else {
+            out.textContent = `{"error": "Post not found in LocalDB"}`;
+            badge.textContent = "❌ 404 Not Found";
+            badge.className = "status-badge error";
+            showToast(`Post #${postId} not found`, "error");
+          }
+        } catch (err) {
+          out.textContent = `Error: ${err.message}`;
+          badge.textContent = "❌ Error";
+          badge.className = "status-badge error";
+          showToast("Request failed", "error");
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = "🔎 Fetch Single Post";
+        }
+      }
+
+      // ═══════════════════════════════════════════════════════════════
+      //  CREATE — POST
+      // ═══════════════════════════════════════════════════════════════
+      async function createPost() {
+        const postId = document.getElementById("create-postid").value.trim();
+        const userId = document.getElementById("create-userid").value.trim();
+        const title = document.getElementById("create-title").value.trim();
+        const body = document.getElementById("create-body").value.trim();
+
+        if (!postId) {
+          showToast("Post ID is required", "info");
+          return;
+        }
+        if (!title || !body) {
+          showToast("Title and Body are required", "info");
+          return;
+        }
+
+        setLoading("create", true);
+        document.getElementById("create-response").classList.add("visible");
+        document.getElementById("create-status").textContent = "Storing…";
+        document.getElementById("create-status").className =
+          "status-badge loading";
+
+        try {
+          const data = await DB.create({ id: postId, title, body, userId });
+          showResponse("create", data, true);
+          showToast(`Post created & saved with ID #${data.id}! 🎉`, "success");
+          // Clear form
+          document.getElementById("create-title").value = "";
+          document.getElementById("create-body").value = "";
+        } catch (err) {
+          showResponse("create", { error: err.message }, false);
+          showToast("Failed to save post", "error");
+        } finally {
+          const btn = document.getElementById("btn-create");
+          btn.disabled = false;
+          btn.innerHTML = "🚀 Create Post";
+        }
+      }
+
+      // ═══════════════════════════════════════════════════════════════
+      //  UPDATE — PUT
+      // ═══════════════════════════════════════════════════════════════
+      async function putPost() {
+        const postId = document.getElementById("put-postid").value.trim();
+        const userId = document.getElementById("put-userid").value.trim();
+        const title = document.getElementById("put-title").value.trim();
+        const body = document.getElementById("put-body").value.trim();
+
+        if (!postId || !title || !body) {
+          showToast("All PUT fields are required", "info");
+          return;
+        }
+
+        const btn = document.getElementById("btn-put");
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner"></span> Updating…`;
+        document.getElementById("put-response").classList.add("visible");
+        document.getElementById("put-status").textContent = "Updating DB…";
+        document.getElementById("put-status").className =
+          "status-badge loading";
+
+        try {
+          const data = await DB.update(
+            postId,
+            { title, body, userId: Number(userId) },
+            true,
+          );
+          showResponse("put", data, true);
+          showToast(`Post #${postId} fully updated in LocalDB!`, "success");
+        } catch (err) {
+          showResponse("put", { error: err.message }, false);
+          showToast("Update failed", "error");
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = "🔄 Run PUT Request";
+        }
+      }
+
+      // ═══════════════════════════════════════════════════════════════
+      //  UPDATE — PATCH
+      // ═══════════════════════════════════════════════════════════════
+      async function patchPost() {
+        const postId = document.getElementById("patch-postid").value.trim();
+        const title = document.getElementById("patch-title").value.trim();
+
+        if (!postId || !title) {
+          showToast("Post ID and new Title are required", "info");
+          return;
+        }
+
+        const btn = document.getElementById("btn-patch");
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner"></span> Patching…`;
+        document.getElementById("patch-response").classList.add("visible");
+        document.getElementById("patch-status").textContent = "Patching DB…";
+        document.getElementById("patch-status").className =
+          "status-badge loading";
+
+        try {
+          const data = await DB.update(postId, { title }, false);
+          showResponse("patch", data, true);
+          showToast(`Post #${postId} title updated in LocalDB!`, "success");
+        } catch (err) {
+          showResponse("patch", { error: err.message }, false);
+          showToast("Patch failed", "error");
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = "🩹 Run PATCH Request";
+        }
+      }
+
+      // ═══════════════════════════════════════════════════════════════
+      //  DELETE
+      // ═══════════════════════════════════════════════════════════════
+      async function deletePost() {
+        const postId = document.getElementById("delete-postid").value.trim();
+        if (!postId) {
+          showToast("Please enter a Post ID", "info");
+          return;
+        }
+
+        const btn = document.getElementById("btn-delete");
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner"></span> Deleting…`;
+        document.getElementById("delete-response").classList.add("visible");
+        document.getElementById("delete-status").textContent = "Deleting…";
+        document.getElementById("delete-status").className =
+          "status-badge loading";
+
+        try {
+          const success = await DB.delete(postId);
+          const data = success
+            ? { message: `Post #${postId} deleted from LocalDB`, status: 200 }
+            : { error: "Not found in storage", status: 404 };
+          showResponse("delete", data, success);
+          showToast(
+            success
+              ? `Post #${postId} permanently deleted!`
+              : `Post #${postId} not found`,
+            success ? "success" : "error",
+          );
+        } catch (err) {
+          showResponse("delete", { error: err.message }, false);
+          showToast("Delete failed", "error");
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = "🗑️ Delete Post";
+        }
+      }
+    </script>
+  </body>
+</html>
